@@ -120,6 +120,20 @@ public class MainActivity extends Activity {
     private long addDays(long time,int days){
         Calendar c=Calendar.getInstance();c.setTimeInMillis(time);c.add(Calendar.DAY_OF_YEAR,days);return c.getTimeInMillis();
     }
+    private String findExistingElsewhere(){
+        String[] cols={CalendarContract.Events._ID,CalendarContract.Events.CALENDAR_ID};
+        try(Cursor c=getContentResolver().query(CalendarContract.Events.CONTENT_URI,cols,
+            CalendarContract.Events.TITLE+"=? AND "+CalendarContract.Events.RRULE+" IS NOT NULL",
+            new String[]{TITLE},CalendarContract.Events._ID+" DESC")){
+            if(c!=null&&c.moveToFirst()){
+                long foundCal=c.getLong(1);
+                if(foundCal==calendarId)return null;
+                for(Cal cal:calendars())if(cal.id==foundCal)return cal.label;
+                return "calendar ID "+foundCal;
+            }
+        }catch(Exception e){return "Could not check other calendars: "+e.getMessage();}
+        return null;
+    }
     private void createSeries(){
         if(!allowed())return;
         if(calendarId<0){report("Choose a destination calendar first. No calendar is selected automatically.");return;}

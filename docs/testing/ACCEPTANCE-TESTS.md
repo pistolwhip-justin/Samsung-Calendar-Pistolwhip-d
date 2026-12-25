@@ -20,23 +20,27 @@
 - [ ] Every dated occurrence has an individual checkbox.
 - [ ] Default checked state means keep.
 - [ ] Unchecking one occurrence affects only that occurrence.
-- [ ] Preview lists exact title, date, time and calendar for every proposed deletion.
+- [ ] Preview lists exact title, date, time and calendar for every proposed cancellation.
 - [ ] Returning from preview does not silently change selections.
 - [ ] Cancel performs zero writes.
 
-## Occurrence-only deletion
-- [ ] Write permission is requested only when user attempts confirmed deletion.
-- [ ] No deletion occurs before explicit confirmation.
-- [ ] Candidates are revalidated immediately before deletion.
-- [ ] Checked occurrences remain.
-- [ ] Unrelated and untagged events remain.
-- [ ] Deleting one occurrence leaves the recurring series definition intact.
-- [ ] Deleting one occurrence leaves earlier and later occurrences intact.
-- [ ] Deleting multiple unchecked occurrences affects only those exact dates.
-- [ ] A previously modified/exception occurrence is handled safely.
-- [ ] Provider sync does not propagate the deletion to the whole series.
+## Occurrence-only cancellation — AOSP contract and target-device proof
+- [ ] Query exact target row from Instances and retain parent event ID + original instance BEGIN timestamp.
+- [ ] Construct single-instance exception URI by appending the parent event ID to Events.CONTENT_EXCEPTION_URI.
+- [ ] Insert an exception with ORIGINAL_INSTANCE_TIME equal to the original occurrence start and STATUS_CANCELED.
+- [ ] Do not include RRULE/RDATE in the exception values; do not request "this and all future".
+- [ ] Never call delete() on the recurring parent row in Events.CONTENT_URI.
+- [ ] Handle an occurrence that is the first instance in the series; confirm parent DTSTART/RRULE and later occurrences remain unchanged.
+- [ ] Handle a middle occurrence; confirm earlier/later occurrences remain unchanged.
+- [ ] Handle a final occurrence; confirm earlier occurrences and series metadata remain unchanged.
+- [ ] Existing exception for same parent + original start is detected; no duplicate is inserted.
+- [ ] A previously modified/moved occurrence is not accidentally canceled using its moved DTSTART; use original instance time.
+- [ ] Multiple selected occurrences in one series are processed without changing other dates.
+- [ ] After insertion, re-query: target occurrence is absent/canceled; parent DTSTART/RRULE and adjacent occurrences are unchanged.
+- [ ] Sync to/from the event's account does not recreate the canceled occurrence or propagate cancellation to the whole series.
+- [ ] Samsung Calendar UI reflects the single-occurrence cancellation.
 - [ ] Failed operations are reported individually.
-- [ ] If occurrence-only behavior cannot be proven, deletion is disabled and the app fails closed.
+- [ ] If occurrence-only behavior cannot be proven, cancellation is disabled and the app fails closed.
 - [ ] Provider errors fail closed.
 
 ## Privacy and release

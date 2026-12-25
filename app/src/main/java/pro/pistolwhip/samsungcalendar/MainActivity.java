@@ -139,6 +139,8 @@ public class MainActivity extends Activity {
         if(calendarId<0){report("Choose a destination calendar first. No calendar is selected automatically.");return;}
         findExistingOnSelectedCalendar();
         if(parentId>=0){report("A test series already exists in the selected calendar. Reusing it; no duplicate created.");return;}
+        String other=findExistingElsewhere();
+        if(other!=null){report("A previous Safety Lab test series still exists in another calendar: "+other+". No new series was created. Remove the old disposable test series in Samsung Calendar first, then retry.");return;}
         Calendar c=Calendar.getInstance();c.add(Calendar.DAY_OF_YEAR,1);c.set(Calendar.HOUR_OF_DAY,9);c.set(Calendar.MINUTE,0);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);
         first=c.getTimeInMillis();middle=addDays(first,1);last=addDays(first,2);
         ContentValues v=new ContentValues();

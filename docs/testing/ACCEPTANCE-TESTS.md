@@ -85,3 +85,8 @@ The user-facing operation is called deletion. Android's standard recurrence mode
 - [ ] If no test series exists in the newly selected Samsung calendar, the app allows creating a new one there rather than claiming the phone-calendar series is already loaded.
 - [ ] If the selected-calendar query fails, creation is blocked; no duplicate series is created.
 - [ ] Switching back to the original calendar restores only that calendar's matching test series.
+
+
+## Safety Lab 0.1.4 release handoff
+- [ ] GitHub Actions artifact contains the exact APK file also uploaded to the GitHub Release, from the same build output.
+- [ ] Downloaded in-chat attachment SHA-256 equals the published release asset digest.

@@ -1,6 +1,6 @@
 # 📅 Samsung Calendar Pistolwhip'd
 
-![Android](https://img.shields.io/badge/Platform-Android-green)&nbsp;&nbsp;![Status](https://img.shields.io/badge/Status-Test%20Build%200.1.1-orange)&nbsp;&nbsp;![Development Protocols](https://img.shields.io/badge/Protocols-1.1.7-informational)
+![Android](https://img.shields.io/badge/Platform-Android-green)&nbsp;&nbsp;![Status](https://img.shields.io/badge/Status-Test%20Build%200.1.2-orange)&nbsp;&nbsp;![Development Protocols](https://img.shields.io/badge/Protocols-1.1.7-informational)
 
 A small Android companion for the food-planning events already living in Samsung Calendar. The goal is to make the daily **#feed / #shop / #grab** cleanup quick, deliberate, and safe—without replacing your calendar app or handing your calendar data to another service.
 
@@ -48,7 +48,7 @@ Samsung Calendar remains the calendar UI. This repository is the companion app�
 
 ## 🚧 Current Status
 
-A test-only Safety Lab APK is available in [GitHub Releases](https://github.com/pistolwhip-justin/Samsung-Calendar-Pistolwhip-d/releases). Version 0.1.1 creates a clearly named disposable three-occurrence recurring test series and lets you cancel first, middle, or final occurrences individually with confirmation. It does not scan or alter existing events. This validates local provider behavior only; Samsung Calendar UI and account-sync persistence still require physical-device testing. See [CURRENT-STATE.md](CURRENT-STATE.md) and [acceptance tests](docs/testing/ACCEPTANCE-TESTS.md).
+A test-only Safety Lab APK is available in [GitHub Releases](https://github.com/pistolwhip-justin/Samsung-Calendar-Pistolwhip-d/releases). Version 0.1.2 lets you explicitly choose the writable destination calendar, remembers the selected test series across app restarts, checks for duplicate test series across calendars, and labels the action Delete this occurrence. It only operates on its uniquely named disposable series. Samsung Calendar UI and account-sync behavior still require physical-device verification. See [CURRENT-STATE.md](CURRENT-STATE.md) and [acceptance tests](docs/testing/ACCEPTANCE-TESTS.md).
 
 ## 🧭 Development
 

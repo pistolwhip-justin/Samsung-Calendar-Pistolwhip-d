@@ -78,3 +78,10 @@ The app's status report is local-provider evidence only. Samsung Calendar UI and
 - [ ] If the provider accepts the exception write but the target remains visible, report failure and do not claim deletion.
 
 The user-facing operation is called deletion. Android's standard recurrence model may retain a cancellation exception record internally to suppress one generated occurrence; physically deleting that marker would restore the occurrence. Samsung's on-device behavior remains unverified until these checks pass.
+
+
+## Safety Lab 0.1.3 calendar-switch regression
+- [ ] Select My phone, then select Samsung account > Samsung Calendar; the old phone-calendar parent ID is cleared.
+- [ ] If no test series exists in the newly selected Samsung calendar, the app allows creating a new one there rather than claiming the phone-calendar series is already loaded.
+- [ ] If the selected-calendar query fails, creation is blocked; no duplicate series is created.
+- [ ] Switching back to the original calendar restores only that calendar's matching test series.

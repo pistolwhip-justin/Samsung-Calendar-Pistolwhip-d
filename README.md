@@ -1,6 +1,6 @@
 # 📅 Samsung Calendar Pistolwhip'd
 
-![Android](https://img.shields.io/badge/Platform-Android-green)&nbsp;&nbsp;![Status](https://img.shields.io/badge/Status-Kickoff-blue)&nbsp;&nbsp;![Development Protocols](https://img.shields.io/badge/Protocols-1.1.7-informational)
+![Android](https://img.shields.io/badge/Platform-Android-green)&nbsp;&nbsp;![Status](https://img.shields.io/badge/Status-Test%20Build%200.1.1-orange)&nbsp;&nbsp;![Development Protocols](https://img.shields.io/badge/Protocols-1.1.7-informational)
 
 A small Android companion for the food-planning events already living in Samsung Calendar. The goal is to make the daily **#feed / #shop / #grab** cleanup quick, deliberate, and safe—without replacing your calendar app or handing your calendar data to another service.
 
@@ -48,7 +48,7 @@ Samsung Calendar remains the calendar UI. This repository is the companion app�
 
 ## 🚧 Current Status
 
-This is the kickoff and requirements baseline. There is no app implementation or APK yet. See [CURRENT-STATE.md](CURRENT-STATE.md) and [BACKLOG.md](BACKLOG.md).
+A test-only Safety Lab APK is available in [GitHub Releases](https://github.com/pistolwhip-justin/Samsung-Calendar-Pistolwhip-d/releases). Version 0.1.1 creates a clearly named disposable three-occurrence recurring test series and lets you cancel first, middle, or final occurrences individually with confirmation. It does not scan or alter existing events. This validates local provider behavior only; Samsung Calendar UI and account-sync persistence still require physical-device testing. See [CURRENT-STATE.md](CURRENT-STATE.md) and [acceptance tests](docs/testing/ACCEPTANCE-TESTS.md).
 
 ## 🧭 Development
 

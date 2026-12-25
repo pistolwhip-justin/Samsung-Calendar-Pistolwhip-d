@@ -1,0 +1,50 @@
+name: Retrieve release APK for verified chat attachment
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v0.1.0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Configure Android SDK
+        run: |
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "/usr/local/lib/android/sdk/platform-tools" >> "$GITHUB_PATH"
+      - name: Install Android SDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Rebuild tagged release source
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify against published release digest
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          ACTUAL=$(sha256sum "$APK" | cut -d' ' -f1)
+          EXPECTED=9f436a5240e9f26e211a5081efd836450335dff3703cbe73e7190f7317dbd291
+          echo "Actual: $ACTUAL"
+          test "$ACTUAL" = "$EXPECTED"
+          mkdir -p attachment
+          cp "$APK" attachment/Samsung-Calendar-Pistolwhipd-Safety-Lab-0.1.0.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-safety-lab-apk
+          path: attachment/Samsung-Calendar-Pistolwhipd-Safety-Lab-0.1.0.apk
+          if-no-files-found: error
+          retention-days: 7

@@ -1,34 +1,68 @@
-# Samsung Calendar Pistolwhip'd
+# 📅 Samsung Calendar Pistolwhip'd
 
-A native Android companion for Samsung Calendar, beginning with a daily food-event review workflow.
+![Android](https://img.shields.io/badge/Platform-Android-green)&nbsp;&nbsp;![Status](https://img.shields.io/badge/Status-Kickoff-blue)&nbsp;&nbsp;![Development Protocols](https://img.shields.io/badge/Protocols-1.1.7-informational)
 
-## Project goal
-Keep Samsung Calendar as the calendar interface while adding a safe, local workflow to review today's events whose Notes/Description contains one of three markers: `feed`, `shop`, or `grab`.
+A small Android companion for the food-planning events already living in Samsung Calendar. The goal is to make the daily **feed / shop / grab** cleanup quick, deliberate, and safe—without replacing your calendar app or handing your calendar data to another service.
 
-The user reviews matching events individually, checks each event they intend to keep, reviews the proposed deletions, and explicitly confirms. Unchecked matching events are candidates for deletion. Unrelated events must never be touched.
+## 🎯 What We're Building
 
-## Current status
-Planning and kickoff baseline. No app implementation or APK exists yet. See [CURRENT-STATE.md](CURRENT-STATE.md).
+The app will read today's events from Android's Calendar Provider, find the food-planning markers in event Notes, and show each matching event as its own checklist item.
 
-## Key documents
-- [Project overview](PROJECT-OVERVIEW.md)
-- [Architecture](ARCHITECTURE.md)
-- [Roadmap](ROADMAP.md)
-- [Backlog](BACKLOG.md)
-- [Decisions](DECISIONS.md)
-- [Acceptance tests](docs/testing/ACCEPTANCE-TESTS.md)
-- [Security and privacy](docs/security/SECURITY.md)
-- [Current state](CURRENT-STATE.md)
+- ☑️ Checked means keep.
+- ⬜ Unchecked means proposed for deletion.
+- 🔍 Review the exact events before anything changes.
+- 🛑 Nothing is deleted until you explicitly confirm.
+- 🔒 Calendar content stays on the device.
 
-## Constraints
-- Android-first; target device is Samsung Galaxy A17 (SM-A176U, Android 17).
-- Native Kotlin Android app; no Termux or Python runtime.
-- Samsung Calendar remains the user's calendar UI.
-- No Google Play distribution. GitHub Actions builds and GitHub Releases are the intended APK delivery path.
-- No paid apps, subscriptions, ads, or paid feature gates.
-- No cloud calendar backend is required for the initial local workflow.
-- No automatic destructive action: preview and explicit confirmation are required.
-- Do not import or apply `development-protocols-n-assets` until the separate protocol-refinement discussion and explicit merger approval.
+Samsung Calendar remains the calendar UI. This repository is the companion app—not a calendar replacement.
 
-## Development status
-The Pistolwhip'd Productions autonomous crew is not yet deployed. This repository is being initialized directly through ChatGPT/GitHub until the authenticated bridge and PM workflow are operational. This is not evidence that a PM agent has run.
+## 📂 Repository Map
+
+```text
+├── README.md
+├── AGENTS.md
+├── PROJECT-OVERVIEW.md
+├── ARCHITECTURE.md
+├── CURRENT-STATE.md
+├── ROADMAP.md
+├── BACKLOG.md
+├── DECISIONS.md
+└── docs/
+    ├── testing/
+    │   └── ACCEPTANCE-TESTS.md
+    └── security/
+        └── SECURITY.md
+```
+
+## 📱 Target & Constraints
+
+- **Device baseline:** Samsung Galaxy A17 (SM-A176U), Android 17.
+- **Implementation:** Native Kotlin Android app.
+- **Calendar access:** Public Android Calendar Provider APIs.
+- **Distribution:** GitHub Actions builds and GitHub Releases.
+- No Termux or Python runtime.
+- No Google Play distribution, paid app dependencies, ads, or subscriptions.
+- No cloud calendar backend for the initial local workflow.
+- No unattended/destructive background cleanup.
+
+## 🚧 Current Status
+
+This is the kickoff and requirements baseline. There is no app implementation or APK yet. See [CURRENT-STATE.md](CURRENT-STATE.md) and [ROADMAP.md](ROADMAP.md).
+
+## 🧭 Development
+
+This project follows the shared [Pistolwhip'd Development Protocols](https://github.com/pistolwhip-justin/development-protocols-n-assets), currently version **1.1.7**. Read [AGENTS.md](AGENTS.md) before development work.
+
+Development is phased and test-gated. The README is reviewed and updated in every phase. APK releases must follow the protocol's GitHub Release and verified in-chat attachment requirements.
+
+## 🧪 Testing & Safety
+
+See [acceptance tests](docs/testing/ACCEPTANCE-TESTS.md) and [security/privacy](docs/security/SECURITY.md). The initial release excludes recurring-event deletion until occurrence-specific behavior is proven safe.
+
+## ⚠️ Limitations
+
+The existing ChatGPT morning reminder does not currently read the phone's calendar or communicate selections to this app. That integration must not be assumed. The app's own event checklist is the local selection interface unless a supported bridge is designed and approved.
+
+---
+
+Last updated: 2026-12-25

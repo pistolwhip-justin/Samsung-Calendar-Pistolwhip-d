@@ -28,13 +28,13 @@ Authoritative protocol source: https://github.com/pistolwhip-justin/development-
 
 ## Not yet completed
 - [ ] Verify the recurrence-exception path on Samsung Galaxy A17 SM-A176U / Android 17 and the user's calendar sync provider using a disposable recurring test series.
-- [ ] Create native Kotlin Android project.
+- [x] Create native Android test-only Safety Lab project (Java Activity; no third-party runtime dependencies).
 - [ ] Implement read-only Calendar Provider query.
 - [ ] Implement exact Notes hashtag matching and per-occurrence checklist.
 - [ ] Implement deletion preview and explicit confirmation.
 - [ ] Implement occurrence-only cancellation only after the Samsung device/sync safety gate passes.
 - [ ] Add automated tests and GitHub Actions build/release workflow.
-- [ ] Build and verify APK on Samsung Galaxy A17.
+- [x] Build debug APK through GitHub Actions and publish a test release (v0.1.0; v0.1.1 build in progress).\n- [ ] Install and physically test APK on Samsung Galaxy A17.
 - [ ] Publish versioned GitHub Release APK and checksum.
 - [ ] Complete independent review and required physical-device checks.
 

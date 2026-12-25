@@ -21,20 +21,30 @@ Authoritative protocol source: https://github.com/pistolwhip-justin/development-
 - [x] PM intake issue opened and updated with confirmed requirements: [#1](https://github.com/pistolwhip-justin/Samsung-Calendar-Pistolwhip-d/issues/1).
 - [x] Corrected initial protocol assumption: global development protocols apply now; the separate Pistolwhip'd Productions automation system is not a prerequisite.
 - [x] Confirmed exact Notes-only hashtag matching: `#feed`, `#shop`, `#grab`, individually or in combination.
-- [x] Confirmed recurring-event support with occurrence-only deletion; series and all other dates must remain intact.
+- [x] Confirmed recurring-event support requirement.
+- [x] Researched Android's public recurrence-exception API and current AOSP implementation. A single-instance canceled exception is a distinct supported path; ordinary parent-event deletion removes all instances.
+- [x] Recorded API evidence and exact safety constraints in DECISIONS.md and ARCHITECTURE.md.
 - [x] Confirmed optional infrastructure selections; see DECISIONS.md.
 
 ## Not yet completed
+- [ ] Verify the recurrence-exception path on Samsung Galaxy A17 SM-A176U / Android 17 and the user's calendar sync provider using a disposable recurring test series.
 - [ ] Create native Kotlin Android project.
-- [ ] Verify public Calendar Provider occurrence-only cancellation/deletion behavior on the target device/provider.
 - [ ] Implement read-only Calendar Provider query.
 - [ ] Implement exact Notes hashtag matching and per-occurrence checklist.
 - [ ] Implement deletion preview and explicit confirmation.
-- [ ] Implement occurrence-only deletion only after the safety gate passes.
+- [ ] Implement occurrence-only cancellation only after the Samsung device/sync safety gate passes.
 - [ ] Add automated tests and GitHub Actions build/release workflow.
 - [ ] Build and verify APK on Samsung Galaxy A17.
 - [ ] Publish versioned GitHub Release APK and checksum.
 - [ ] Complete independent review and required physical-device checks.
+
+## Research conclusion and verification boundary
+Android exposes `Events.CONTENT_EXCEPTION_URI` for recurrence exceptions. The AOSP CalendarProvider source has a single-instance exception path selected when exception values omit RRULE; it links a separate canceled exception to the original event using `ORIGINAL_INSTANCE_TIME` and `STATUS_CANCELED`. In contrast, deleting the parent event through `Events.CONTENT_URI` removes every instance and is prohibited. See:
+- https://developer.android.com/reference/android/provider/CalendarContract.Events
+- https://developer.android.com/reference/android/provider/CalendarContract.Instances
+- https://android.googlesource.com/platform/packages/providers/CalendarProvider/+/refs/heads/main/src/com/android/providers/calendar/CalendarProvider2.java
+
+This is source-level proof of the standard Android/AOSP mechanism, not proof of Samsung's exact provider build or the remote sync adapter. Those require a controlled physical-device test. No destructive operation is enabled or tested yet.
 
 ## Execution status
 No app code, build, APK, calendar read, or calendar modification has been performed. The autonomous Pistolwhip'd Productions crew is not required for this project and is not deployed.
@@ -42,11 +52,12 @@ No app code, build, APK, calendar read, or calendar modification has been perfor
 ## Confirmed scope and safety
 - Inspect the Notes field only.
 - Match exact hashtags `#feed`, `#shop`, and `#grab`; combinations use comma+space.
-- Each dated recurring occurrence is individually selectable. Checked means keep; unchecked means deletion candidate.
+- Each dated recurring occurrence is individually selectable. Checked means keep; unchecked means cancellation candidate.
 - Preview and explicit confirmation are mandatory.
-- Only the approved occurrence(s) on the selected day may be deleted/canceled.
-- The recurring series definition and all other dates must remain unchanged.
-- If occurrence-only behavior cannot be proven safe, fail closed and do not delete.
+- Cancel only the approved occurrence(s) on the selected day using a single-instance recurrence exception.
+- Never delete the parent recurring event or request a future-series split.
+- Verify parent DTSTART/RRULE and adjacent occurrences remain unchanged after each operation.
+- If Samsung provider or sync behavior cannot be proven safe, fail closed and do not cancel.
 - Unrelated and untagged events remain untouched.
 
 ## Protocol history

@@ -100,22 +100,39 @@ public class MainActivity extends Activity {
         for(int i=0;i<list.size();i++)labels[i]=list.get(i).label;
         new AlertDialog.Builder(this).setTitle("Choose destination calendar")
             .setItems(labels,(d,w)->{
-                Cal chosen=list.get(w); calendarId=chosen.id; calendarLabel=chosen.label;
-                saveState(); findExistingOnSelectedCalendar();
+                Cal chosen=list.get(w);
+                if (calendarId != chosen.id) {
+                    // Never carry a parent event ID across calendars.
+                    calendarId=chosen.id; parentId=-1; first=-1; middle=-1; last=-1;
+                }
+                calendarLabel=chosen.label;
+                saveState();
+                if (!findExistingOnSelectedCalendar()) {
+                    report("Could not safely inspect the selected calendar. No series will be created until this check succeeds.");
+                    return;
+                }
                 report("Selected calendar saved. Check that this is the Samsung account's Samsung Calendar before creating the test series.");
             }).setNegativeButton("Back",null).show();
     }
-    private void findExistingOnSelectedCalendar(){
+    private boolean findExistingOnSelectedCalendar(){
         String[] cols={CalendarContract.Events._ID,CalendarContract.Events.DTSTART,CalendarContract.Events.RRULE};
         try(Cursor c=getContentResolver().query(CalendarContract.Events.CONTENT_URI,cols,
             CalendarContract.Events.CALENDAR_ID+"=? AND "+CalendarContract.Events.TITLE+"=? AND "+CalendarContract.Events.RRULE+" IS NOT NULL",
             new String[]{Long.toString(calendarId),TITLE},CalendarContract.Events._ID+" DESC")){
-            if(c!=null&&c.moveToFirst()){
+            if(c==null) return false;
+            // Clear any previously loaded parent before adopting the selected calendar's result.
+            parentId=-1; first=-1; middle=-1; last=-1;
+            if(c.moveToFirst()){
                 parentId=c.getLong(0); first=c.getLong(1);
-                middle=addDays(first,1); last=addDays(first,2); saveState();
-                report("Found the existing disposable series in this calendar and restored it. No duplicate created.");
+                middle=addDays(first,1); last=addDays(first,2);
             }
-        }catch(Exception e){report("Could not check for an existing test series: "+e);}
+            saveState();
+            if(parentId>=0) report("Found the existing disposable series in this calendar and restored it. No duplicate created.");
+            return true;
+        }catch(Exception e){
+            report("Could not check the selected calendar: "+e);
+            return false;
+        }
     }
     private long addDays(long time,int days){
         Calendar c=Calendar.getInstance();c.setTimeInMillis(time);c.add(Calendar.DAY_OF_YEAR,days);return c.getTimeInMillis();
@@ -137,7 +154,10 @@ public class MainActivity extends Activity {
     private void createSeries(){
         if(!allowed())return;
         if(calendarId<0){report("Choose a destination calendar first. No calendar is selected automatically.");return;}
-        findExistingOnSelectedCalendar();
+        if(!findExistingOnSelectedCalendar()){
+            report("Could not safely inspect the selected calendar. No test series created.");
+            return;
+        }
         if(parentId>=0){report("A test series already exists in the selected calendar. Reusing it; no duplicate created.");return;}
         String other=findExistingElsewhere();
         if(other!=null){report("A previous Safety Lab test series still exists in another calendar: "+other+". No new series was created. Remove the old disposable test series in Samsung Calendar first, then retry.");return;}

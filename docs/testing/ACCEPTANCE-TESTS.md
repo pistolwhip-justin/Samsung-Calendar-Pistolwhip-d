@@ -63,3 +63,18 @@
 7. After testing, manually delete the entire uniquely titled disposable test series in Samsung Calendar.
 
 The app's status report is local-provider evidence only. Samsung Calendar UI and account-sync behavior remain physical-device acceptance tests; no production deletion is enabled by this test harness.
+
+
+## Safety Lab 0.1.2 regression checks
+
+- [ ] App presents all visible writable calendars and requires an explicit destination selection.
+- [ ] Confirm the selected destination is Samsung account > Samsung Calendar, not My phone.
+- [ ] Existing `PW SAFETY LAB TEST SERIES` entries are detected; the app does not create a duplicate in another calendar.
+- [ ] Create the test series in the selected Samsung account calendar and confirm it appears under that calendar in Samsung Calendar.
+- [ ] Leave the app, return to Samsung Calendar, then reopen the test app; selected calendar, parent event ID, and all three occurrence dates are restored.
+- [ ] Delete one occurrence; the exact target disappears from the Samsung Calendar view while the other two dates and parent recurrence remain.
+- [ ] Reopen the app after the operation; the state is restored and the same target is still reported absent.
+- [ ] Repeat after Samsung account sync; verify no deleted date returns and no other occurrence is removed.
+- [ ] If the provider accepts the exception write but the target remains visible, report failure and do not claim deletion.
+
+The user-facing operation is called deletion. Android's standard recurrence model may retain a cancellation exception record internally to suppress one generated occurrence; physically deleting that marker would restore the occurrence. Samsung's on-device behavior remains unverified until these checks pass.

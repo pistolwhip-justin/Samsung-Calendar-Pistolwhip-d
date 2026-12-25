@@ -1,0 +1,47 @@
+name: Attach verified v0.1.2 APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v0.1.2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Configure Android SDK
+        run: |
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "/usr/local/lib/android/sdk/platform-tools" >> "$GITHUB_PATH"
+      - name: Install Android SDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Rebuild tagged source and verify release digest
+        run: |
+          gradle --no-daemon :app:assembleDebug
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          ACTUAL=$(sha256sum "$APK" | cut -d' ' -f1)
+          EXPECTED=b4cd52bd5bd9ce4afaa29eb362a2117a54e2b8438cf4b6342b33353ce47e513e
+          echo "Actual: $ACTUAL"
+          test "$ACTUAL" = "$EXPECTED"
+          mkdir -p verified
+          cp "$APK" verified/Samsung-Calendar-Pistolwhipd-Safety-Lab-0.1.2.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-safety-lab-apk-0.1.2
+          path: verified/Samsung-Calendar-Pistolwhipd-Safety-Lab-0.1.2.apk
+          if-no-files-found: error
+          retention-days: 7

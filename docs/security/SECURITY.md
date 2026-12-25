@@ -16,9 +16,12 @@
 ## Destructive action safety
 - Scan and preview are read-only.
 - Explicit confirmation is mandatory.
-- Revalidate the candidate immediately before mutation.
-- Restrict mutations to the exact event IDs/instances approved in preview.
-- Recurring series require special handling and remain excluded until tested.
+- Revalidate the exact dated occurrence immediately before mutation.
+- Restrict mutations to the occurrence approved in preview.
+- Never delete or alter the recurring series definition.
+- Never affect earlier or later occurrences.
+- Occurrence-only behavior must be verified against the public Calendar Provider API and the target Samsung Calendar provider before enabling writes.
+- If occurrence-only scope cannot be guaranteed, fail closed and do not delete.
 - Do not perform background or unattended deletion.
 
 ## Build and supply chain

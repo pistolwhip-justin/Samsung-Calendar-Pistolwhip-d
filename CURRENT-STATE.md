@@ -34,7 +34,7 @@ Authoritative protocol source: https://github.com/pistolwhip-justin/development-
 - [ ] Implement deletion preview and explicit confirmation.
 - [ ] Implement occurrence-only cancellation only after the Samsung device/sync safety gate passes.
 - [ ] Add automated tests and GitHub Actions build/release workflow.
-- [x] Build debug APK through GitHub Actions and publish a test release (v0.1.0; v0.1.1 build in progress).\n- [ ] Install and physically test APK on Samsung Galaxy A17.
+- [x] Build debug APK through GitHub Actions and publish a test release (v0.1.1 published and SHA-256 verified).\n- [ ] Install and physically test APK on Samsung Galaxy A17.
 - [ ] Publish versioned GitHub Release APK and checksum.
 - [ ] Complete independent review and required physical-device checks.
 

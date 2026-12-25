@@ -34,7 +34,7 @@ Authoritative protocol source: https://github.com/pistolwhip-justin/development-
 - [ ] Implement deletion preview and explicit confirmation.
 - [ ] Implement occurrence-only cancellation only after the Samsung device/sync safety gate passes.
 - [ ] Add automated tests and GitHub Actions build/release workflow.
-- [x] Build debug APK through GitHub Actions and publish a test release (v0.1.2 build in progress; 0.1.1 was superseded after device feedback).\n- [ ] Install and physically test APK on Samsung Galaxy A17.
+- [x] Build debug APK through GitHub Actions and publish a test release (v0.1.3 build in progress; 0.1.2 was superseded after additional calendar-switching review).\n- [ ] Install and physically test APK on Samsung Galaxy A17.
 - [ ] Publish versioned GitHub Release APK and checksum.
 - [ ] Complete independent review and required physical-device checks.
 
@@ -62,3 +62,9 @@ No app code, build, APK, calendar read, or calendar modification has been perfor
 
 ## Protocol history
 The earlier kickoff note incorrectly deferred use of the global development protocols until the Pistolwhip'd Productions system existed. That was an error and is superseded: use current global protocols immediately. No changes have been made to the global protocol repository.
+
+
+## Safety Lab 0.1.3 change
+- Reset the in-memory and persisted parent-series identifiers when the user changes destination calendars.
+- Make the selected-calendar lookup fail closed if the provider query fails; do not create a new test series unless the lookup completed successfully.
+- Re-check the selected calendar before creation so a stale ID from the previous calendar cannot be mistaken for an existing series.

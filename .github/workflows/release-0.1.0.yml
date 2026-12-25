@@ -39,16 +39,17 @@ jobs:
         if: steps.guard.outputs.skip != 'true'
         with:
           gradle-version: '8.9'
-      - uses: android-actions/setup-android@v3
+      - name: Configure Android SDK
         if: steps.guard.outputs.skip != 'true'
-        with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+        run: |
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "/usr/local/lib/android/sdk/platform-tools" >> "$GITHUB_PATH"
       - name: Install Android SDK
         if: steps.guard.outputs.skip != 'true'
-        run: yes | sdkmanager --licenses >/dev/null
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Build debug APK
         if: steps.guard.outputs.skip != 'true'
         run: gradle --no-daemon :app:assembleDebug

@@ -15,97 +15,202 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.List;
 import java.util.TimeZone;
 
 public class MainActivity extends Activity {
     private static final int REQ = 42;
+    private static final String TITLE = "PW SAFETY LAB TEST SERIES";
+    private static final String PREF = "safety_lab_state";
     private TextView status;
-    private long parentId = -1, first = -1, middle = -1, last = -1;
-    private long calendarId = -1;
-    private final String title = "PW SAFETY LAB TEST SERIES";
     private LinearLayout root;
+    private long calendarId=-1, parentId=-1, first=-1, middle=-1, last=-1;
+    private String calendarLabel="Not selected";
+
+    static class Cal {
+        long id; String label; String accountType; String accountName;
+        Cal(long i,String l,String t,String n){id=i;label=l;accountType=t;accountName=n;}
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setPadding(24,24,24,24);
-        ScrollView scroll = new ScrollView(this); scroll.addView(root); setContentView(scroll);
-        addText("📅 Samsung Calendar Pistolwhip'd — Safety Lab\n\nThis test app creates its own clearly named 3-day recurring test event in a writable calendar. It never selects or changes your existing events. You explicitly trigger each occurrence cancellation.\n\nIMPORTANT: test only with a calendar/account you are comfortable using. Local provider behavior can be checked here; sync persistence must be checked in Samsung Calendar after sync.");
-        addButton("1. Grant calendar access", v -> request());
-        addButton("2. Create disposable 3-day test series", v -> createSeries());
-        addButton("Cancel FIRST occurrence", v -> confirmCancel(0));
-        addButton("Cancel MIDDLE occurrence", v -> confirmCancel(1));
-        addButton("Cancel FINAL occurrence", v -> confirmCancel(2));
-        addButton("Refresh / verify current series", v -> verify());
-        addText("The test series remains after cancellation. Use Samsung Calendar to inspect it. To remove the disposable test series completely, long-press its uniquely named series in Samsung Calendar and delete the entire series yourself after testing.");
-        status = new TextView(this); status.setTextSize(14); status.setPadding(0,20,0,10); root.addView(status);
-        report("Ready. Grant access, then create the test series.");
+        root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setPadding(24,24,24,24);
+        ScrollView sc=new ScrollView(this); sc.addView(root); setContentView(sc);
+        addText("📅 Samsung Calendar Pistolwhip'd — Safety Lab 0.1.2\n\nChoose the exact writable calendar before creating anything. Select the Samsung account's Samsung Calendar—not My phone. The app remembers the chosen calendar and test series even after you leave or reopen it.\n\nOnly the uniquely titled disposable test series is used. Existing personal events are never searched as deletion targets or modified.");
+        addButton("1. Grant calendar access",v->requestAccess());
+        addButton("2. Choose destination calendar",v->chooseCalendar());
+        addButton("3. Create test series (only if none exists)",v->createSeries());
+        addButton("Delete FIRST occurrence",v->confirmDelete(0));
+        addButton("Delete MIDDLE occurrence",v->confirmDelete(1));
+        addButton("Delete FINAL occurrence",v->confirmDelete(2));
+        addButton("Refresh / restore test state",v->restoreAndVerify());
+        addText("After deleting an occurrence, it should disappear from Samsung Calendar while the other two dates remain. Android represents this as an internal recurrence-exception deletion marker so the rest of the series can survive. This app calls the action Delete, not Cancel.");
+        status=new TextView(this); status.setTextSize(14); status.setPadding(0,20,0,10); root.addView(status);
+        loadState();
+        report("Ready. "+(parentId>=0?"Restored saved test series.":"Choose the destination calendar."));
     }
-    private void addText(String s) { TextView t=new TextView(this); t.setText(s); t.setTextSize(16); t.setPadding(0,0,0,18); root.addView(t); }
-    private void addButton(String s, View.OnClickListener l) { Button b=new Button(this); b.setText(s); b.setOnClickListener(l); root.addView(b); }
-    private void report(String s) { status.setText(s); }
-    private void request() {
-        if (checkSelfPermission(Manifest.permission.READ_CALENDAR)!=PackageManager.PERMISSION_GRANTED ||
-            checkSelfPermission(Manifest.permission.WRITE_CALENDAR)!=PackageManager.PERMISSION_GRANTED)
+    private void addText(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(16);t.setPadding(0,0,0,18);root.addView(t);}
+    private void addButton(String s,View.OnClickListener l){Button b=new Button(this);b.setText(s);b.setOnClickListener(l);root.addView(b);}
+    private void report(String s){status.setText("Destination: "+calendarLabel+"\nTest series ID: "+(parentId<0?"none":parentId)+"\n\n"+s);}
+    private boolean allowed(){
+        if(checkSelfPermission(Manifest.permission.READ_CALENDAR)!=PackageManager.PERMISSION_GRANTED ||
+           checkSelfPermission(Manifest.permission.WRITE_CALENDAR)!=PackageManager.PERMISSION_GRANTED){
+            report("Grant both calendar permissions first.");return false;
+        } return true;
+    }
+    private void requestAccess(){
+        if(checkSelfPermission(Manifest.permission.READ_CALENDAR)!=PackageManager.PERMISSION_GRANTED ||
+           checkSelfPermission(Manifest.permission.WRITE_CALENDAR)!=PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.READ_CALENDAR,Manifest.permission.WRITE_CALENDAR},REQ);
         else report("Calendar permissions granted.");
     }
-    @Override public void onRequestPermissionsResult(int r,String[] p,int[] g) { super.onRequestPermissionsResult(r,p,g); if(r==REQ) report(g.length>1 && g[0]==0 && g[1]==0 ? "Calendar permissions granted." : "Permission denied. No calendar changes made."); }
-    private boolean allowed() { if(checkSelfPermission(Manifest.permission.READ_CALENDAR)!=0 || checkSelfPermission(Manifest.permission.WRITE_CALENDAR)!=0){report("Grant both calendar permissions first.");return false;} return true; }
-    private long findWritableCalendar() {
-        String[] projection={CalendarContract.Calendars._ID,CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL,CalendarContract.Calendars.VISIBLE};
-        try(Cursor c=getContentResolver().query(CalendarContract.Calendars.CONTENT_URI,projection,CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL+" >= ?",new String[]{Integer.toString(CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR)},null)){
-            if(c!=null && c.moveToFirst()) { String name=c.getString(1); long id=c.getLong(0); report("Using writable calendar: "+name+" (ID "+id+")"); return id; }
-        } catch(Exception e){ report("Calendar lookup failed: "+e); }
-        return -1;
+    @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){
+        super.onRequestPermissionsResult(r,p,g);
+        if(r==REQ) report(g.length>1&&g[0]==0&&g[1]==0?"Calendar permissions granted.":"Permission denied. No calendar changes made.");
     }
-    private void createSeries() {
-        if(!allowed()) return;
-        if(parentId!=-1){report("A test series is already loaded in this app session. Verify or remove it before creating another.");return;}
-        calendarId=findWritableCalendar(); if(calendarId<0){report("No writable calendar found. Create/select a writable calendar in Samsung Calendar and retry.");return;}
-        Calendar c=Calendar.getInstance(); c.add(Calendar.DAY_OF_YEAR,1); c.set(Calendar.HOUR_OF_DAY,9); c.set(Calendar.MINUTE,0); c.set(Calendar.SECOND,0); c.set(Calendar.MILLISECOND,0);
-        first=c.getTimeInMillis(); middle=first+86400000L; last=first+172800000L;
-        ContentValues v=new ContentValues(); v.put(CalendarContract.Events.DTSTART,first); v.put(CalendarContract.Events.DTEND,first+3600000L);
-        v.put(CalendarContract.Events.TITLE,title); v.put(CalendarContract.Events.DESCRIPTION,"Disposable test event created by Samsung Calendar Pistolwhip'd Safety Lab. No real event content.");
-        v.put(CalendarContract.Events.CALENDAR_ID,calendarId); v.put(CalendarContract.Events.EVENT_TIMEZONE,TimeZone.getDefault().getID());
-        v.put(CalendarContract.Events.RRULE,"FREQ=DAILY;COUNT=3"); v.put(CalendarContract.Events.HAS_ALARM,0);
-        try { Uri u=getContentResolver().insert(CalendarContract.Events.CONTENT_URI,v); if(u==null) throw new Exception("Provider returned null URI"); parentId=ContentUris.parseId(u); report("CREATED test series. Parent ID "+parentId+"\nOccurrences: "+fmt(first)+", "+fmt(middle)+", "+fmt(last)+"\nNow cancel each occurrence separately and verify."); }
-        catch(Exception e){report("CREATE FAILED; no test available: "+e);}
+    private List<Cal> calendars(){
+        List<Cal> out=new ArrayList<>();
+        String[] cols={CalendarContract.Calendars._ID,CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+            CalendarContract.Calendars.ACCOUNT_TYPE,CalendarContract.Calendars.ACCOUNT_NAME,
+            CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL,CalendarContract.Calendars.VISIBLE};
+        try(Cursor c=getContentResolver().query(CalendarContract.Calendars.CONTENT_URI,cols,
+            CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL+" >= ? AND "+CalendarContract.Calendars.VISIBLE+"=1",
+            new String[]{Integer.toString(CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR)},
+            CalendarContract.Calendars.CALENDAR_DISPLAY_NAME+" ASC")){
+            if(c!=null) while(c.moveToNext()){
+                String name=c.getString(1), type=c.getString(2), account=c.getString(3);
+                String label=(name==null?"Calendar":name)+"  •  "+(type==null?"local":type);
+                if(account!=null&&!account.isEmpty()) label+="  •  "+mask(account);
+                out.add(new Cal(c.getLong(0),label,type,account));
+            }
+        }catch(Exception e){report("Unable to list calendars: "+e);}
+        return out;
+    }
+    private String mask(String s){
+        int at=s.indexOf('@'); if(at>1)return s.substring(0,1)+"•••"+s.substring(at);
+        return s.length()>5?s.substring(0,2)+"•••"+s.substring(s.length()-2):s;
+    }
+    private void chooseCalendar(){
+        if(!allowed())return;
+        List<Cal> list=calendars();
+        if(list.isEmpty()){report("No visible writable calendars found.");return;}
+        String[] labels=new String[list.size()];
+        for(int i=0;i<list.size();i++)labels[i]=list.get(i).label;
+        new AlertDialog.Builder(this).setTitle("Choose destination calendar")
+            .setItems(labels,(d,w)->{
+                Cal chosen=list.get(w); calendarId=chosen.id; calendarLabel=chosen.label;
+                saveState(); findExistingOnSelectedCalendar();
+                report("Selected calendar saved. Check that this is the Samsung account's Samsung Calendar before creating the test series.");
+            }).setNegativeButton("Back",null).show();
+    }
+    private void findExistingOnSelectedCalendar(){
+        String[] cols={CalendarContract.Events._ID,CalendarContract.Events.DTSTART,CalendarContract.Events.RRULE};
+        try(Cursor c=getContentResolver().query(CalendarContract.Events.CONTENT_URI,cols,
+            CalendarContract.Events.CALENDAR_ID+"=? AND "+CalendarContract.Events.TITLE+"=? AND "+CalendarContract.Events.RRULE+" IS NOT NULL",
+            new String[]{Long.toString(calendarId),TITLE},CalendarContract.Events._ID+" DESC")){
+            if(c!=null&&c.moveToFirst()){
+                parentId=c.getLong(0); first=c.getLong(1);
+                middle=addDays(first,1); last=addDays(first,2); saveState();
+                report("Found the existing disposable series in this calendar and restored it. No duplicate created.");
+            }
+        }catch(Exception e){report("Could not check for an existing test series: "+e);}
+    }
+    private long addDays(long time,int days){
+        Calendar c=Calendar.getInstance();c.setTimeInMillis(time);c.add(Calendar.DAY_OF_YEAR,days);return c.getTimeInMillis();
+    }
+    private void createSeries(){
+        if(!allowed())return;
+        if(calendarId<0){report("Choose a destination calendar first. No calendar is selected automatically.");return;}
+        findExistingOnSelectedCalendar();
+        if(parentId>=0){report("A test series already exists in the selected calendar. Reusing it; no duplicate created.");return;}
+        Calendar c=Calendar.getInstance();c.add(Calendar.DAY_OF_YEAR,1);c.set(Calendar.HOUR_OF_DAY,9);c.set(Calendar.MINUTE,0);c.set(Calendar.SECOND,0);c.set(Calendar.MILLISECOND,0);
+        first=c.getTimeInMillis();middle=addDays(first,1);last=addDays(first,2);
+        ContentValues v=new ContentValues();
+        v.put(CalendarContract.Events.DTSTART,first);v.put(CalendarContract.Events.DTEND,first+3600000L);
+        v.put(CalendarContract.Events.TITLE,TITLE);
+        v.put(CalendarContract.Events.DESCRIPTION,"Disposable test series created by Samsung Calendar Pistolwhip'd Safety Lab 0.1.2.");
+        v.put(CalendarContract.Events.CALENDAR_ID,calendarId);v.put(CalendarContract.Events.EVENT_TIMEZONE,TimeZone.getDefault().getID());
+        v.put(CalendarContract.Events.RRULE,"FREQ=DAILY;COUNT=3");v.put(CalendarContract.Events.HAS_ALARM,0);
+        try{
+            Uri uri=getContentResolver().insert(CalendarContract.Events.CONTENT_URI,v);
+            if(uri==null)throw new Exception("Calendar provider returned no event ID");
+            parentId=ContentUris.parseId(uri);saveState();
+            report("Created test series in the selected calendar. Dates: "+fmt(first)+", "+fmt(middle)+", "+fmt(last)+". Leave/reopen the app now if you want to confirm state is remembered.");
+        }catch(Exception e){report("Creation failed; no test series confirmed: "+e);}
+    }
+    private void confirmDelete(int which){
+        if(!allowed())return;
+        if(parentId<0){report("No test series loaded. Choose a calendar, then create or restore the existing test series.");return;}
+        long target=which==0?first:which==1?middle:last;
+        new AlertDialog.Builder(this).setTitle("Delete this occurrence?")
+            .setMessage("Delete only "+fmt(target)+" from the disposable recurring test series in "+calendarLabel+"? The other dates and parent series must remain.")
+            .setNegativeButton("Keep it",null).setPositiveButton("Delete occurrence",(d,w)->deleteOccurrence(target)).show();
+    }
+    private boolean occurrenceExists(long target){
+        Uri.Builder b=CalendarContract.Instances.CONTENT_URI.buildUpon();
+        ContentUris.appendId(b,target-86400000L);ContentUris.appendId(b,target+86400000L);
+        try(Cursor c=getContentResolver().query(b.build(),
+            new String[]{CalendarContract.Instances.BEGIN,CalendarContract.Instances.EVENT_ID,CalendarContract.Instances.CALENDAR_ID},
+            CalendarContract.Instances.EVENT_ID+"=?",new String[]{Long.toString(parentId)},null)){
+            if(c!=null)while(c.moveToNext())if(c.getLong(0)==target&&c.getLong(2)==calendarId)return true;
+        }return false;
+    }
+    private boolean exceptionExists(long target){
+        String[] cols={CalendarContract.Events._ID,CalendarContract.Events.STATUS,CalendarContract.Events.ORIGINAL_INSTANCE_TIME};
+        try(Cursor c=getContentResolver().query(CalendarContract.Events.CONTENT_URI,cols,
+            CalendarContract.Events.ORIGINAL_ID+"=? AND "+CalendarContract.Events.ORIGINAL_INSTANCE_TIME+"=?",
+            new String[]{Long.toString(parentId),Long.toString(target)},null)){
+            if(c!=null&&c.moveToFirst())return c.getInt(1)==CalendarContract.Events.STATUS_CANCELED;
+        }return false;
+    }
+    private void deleteOccurrence(long target){
+        try{
+            if(!parentExists()){report("FAIL CLOSED: parent recurring series no longer exists. No write performed.");return;}
+            if(exceptionExists(target)){
+                report("This occurrence already has a deletion marker. Refresh Samsung Calendar; no duplicate marker was inserted.");return;
+            }
+            if(!occurrenceExists(target)){report("FAIL CLOSED: exact target occurrence is not present in the selected calendar. No write performed.");return;}
+            Uri ex=ContentUris.withAppendedId(CalendarContract.Events.CONTENT_EXCEPTION_URI,parentId);
+            ContentValues v=new ContentValues();
+            v.put(CalendarContract.Events.ORIGINAL_INSTANCE_TIME,target);
+            v.put(CalendarContract.Events.STATUS,CalendarContract.Events.STATUS_CANCELED);
+            Uri result=getContentResolver().insert(ex,v);
+            if(result==null)throw new Exception("Provider rejected the occurrence exception.");
+            boolean gone=!occurrenceExists(target);
+            int remain=0;for(long t:new long[]{first,middle,last})if(occurrenceExists(t))remain++;
+            if(gone)report("LOCAL PROVIDER PASS: the selected occurrence is now absent. Remaining original dates: "+remain+" of 3. Exception record: "+result+". Now verify the visible Samsung Calendar event and repeat after account sync.");
+            else report("FAIL: provider accepted a write but the target occurrence is still present. Do not treat this as deleted. No further writes attempted.");
+        }catch(Exception e){report("FAIL CLOSED: deletion could not be verified: "+e);}
+    }
+    private boolean parentExists(){
+        try(Cursor c=getContentResolver().query(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI,parentId),
+            new String[]{CalendarContract.Events._ID,CalendarContract.Events.CALENDAR_ID,CalendarContract.Events.RRULE},null,null,null)){
+            return c!=null&&c.moveToFirst()&&c.getLong(1)==calendarId&&c.getString(2)!=null;
+        }
+    }
+    private void restoreAndVerify(){
+        if(!allowed())return;
+        if(parentId<0){report("No saved series. Choose the destination calendar or create the test series.");return;}
+        if(!parentExists()){report("Saved test series could not be found in its original calendar. State retained; no new series created.");return;}
+        int remain=0;StringBuilder b=new StringBuilder("Occurrence verification:\n");
+        for(long t:new long[]{first,middle,last}){
+            boolean present=occurrenceExists(t);if(present)remain++;
+            b.append(fmt(t)).append(": ").append(present?"PRESENT":"ABSENT / DELETED").append("\n");
+        }
+        report(b+"Present: "+remain+" / 3. Check Samsung Calendar and account sync separately.");
     }
     private String fmt(long t){return android.text.format.DateFormat.format("EEE, MMM d yyyy h:mm a",t).toString();}
-    private void confirmCancel(int index) {
-        if(!allowed() || parentId<0){report("Create the disposable test series first.");return;}
-        long target=index==0?first:index==1?middle:last;
-        new AlertDialog.Builder(this).setTitle("Cancel one test occurrence?")
-          .setMessage("This will insert a STATUS_CANCELED single-instance exception for "+fmt(target)+". It will NOT delete the parent series. Continue?")
-          .setNegativeButton("No",null).setPositiveButton("Cancel this occurrence",(d,w)->cancelOne(target)).show();
+    private void saveState(){
+        getSharedPreferences(PREF,MODE_PRIVATE).edit().putLong("calendarId",calendarId)
+            .putLong("parentId",parentId).putLong("first",first).putLong("middle",middle).putLong("last",last)
+            .putString("calendarLabel",calendarLabel).apply();
     }
-    private boolean exists(long t) {
-        Uri.Builder b=CalendarContract.Instances.CONTENT_URI.buildUpon(); ContentUris.appendId(b,t-60000); ContentUris.appendId(b,t+3600000);
-        try(Cursor c=getContentResolver().query(b.build(),new String[]{CalendarContract.Instances.BEGIN,CalendarContract.Instances.END,CalendarContract.Instances.EVENT_ID},null,null,null)){
-            if(c!=null) while(c.moveToNext()) if(c.getLong(0)==t && c.getLong(2)==parentId) return true;
-        } return false;
-    }
-    private void cancelOne(long target) {
-        try {
-            if(!exists(target)){report("FAIL CLOSED: target occurrence is not currently present; no write performed.");return;}
-            Uri ex=ContentUris.withAppendedId(CalendarContract.Events.CONTENT_EXCEPTION_URI,parentId);
-            ContentValues v=new ContentValues(); v.put(CalendarContract.Events.ORIGINAL_INSTANCE_TIME,target); v.put(CalendarContract.Events.STATUS,CalendarContract.Events.STATUS_CANCELED);
-            Uri result=getContentResolver().insert(ex,v);
-            if(result==null) throw new Exception("Provider returned null exception URI");
-            boolean gone=!exists(target); int remaining=0;
-            for(long t:new long[]{first,middle,last}) if(exists(t)) remaining++;
-            report((gone?"PASS: target occurrence is absent after exception insert.":"FAIL: target still appears after exception insert.")+
-                "\nRemaining original occurrences detected: "+remaining+" of 3"+
-                "\nParent series ID: "+parentId+"\nException URI: "+result+
-                "\n\nThis is local-provider evidence only. Check Samsung Calendar UI and repeat after account sync. Do not treat this as sync validation.");
-        } catch(Exception e){report("FAIL CLOSED: exception insert/verification failed. "+e);}
-    }
-    private void verify() {
-        if(parentId<0){report("No test series loaded in this app session.");return;}
-        try { int n=0; StringBuilder s=new StringBuilder("Occurrences currently visible for test series:\n");
-            for(long t:new long[]{first,middle,last}) { boolean yes=exists(t); if(yes)n++; s.append(fmt(t)).append(": ").append(yes?"PRESENT":"CANCELED / ABSENT").append("\n");}
-            report(s+"Visible count: "+n+" / 3.\nParent ID: "+parentId+". This session remembers IDs only until app process is closed.");
-        } catch(Exception e){report("Verification query failed: "+e);}
+    private void loadState(){
+        android.content.SharedPreferences p=getSharedPreferences(PREF,MODE_PRIVATE);
+        calendarId=p.getLong("calendarId",-1);parentId=p.getLong("parentId",-1);
+        first=p.getLong("first",-1);middle=p.getLong("middle",-1);last=p.getLong("last",-1);
+        calendarLabel=p.getString("calendarLabel","Not selected");
     }
 }

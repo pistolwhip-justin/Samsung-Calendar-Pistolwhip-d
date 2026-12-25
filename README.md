@@ -26,7 +26,6 @@ Samsung Calendar remains the calendar UI. This repository is the companion app�
 ├── PROJECT-OVERVIEW.md
 ├── ARCHITECTURE.md
 ├── CURRENT-STATE.md
-├── ROADMAP.md
 ├── BACKLOG.md
 ├── DECISIONS.md
 └── docs/
@@ -49,13 +48,13 @@ Samsung Calendar remains the calendar UI. This repository is the companion app�
 
 ## 🚧 Current Status
 
-This is the kickoff and requirements baseline. There is no app implementation or APK yet. See [CURRENT-STATE.md](CURRENT-STATE.md) and [ROADMAP.md](ROADMAP.md).
+This is the kickoff and requirements baseline. There is no app implementation or APK yet. See [CURRENT-STATE.md](CURRENT-STATE.md) and [BACKLOG.md](BACKLOG.md).
 
 ## 🧭 Development
 
 This project follows the shared [Pistolwhip'd Development Protocols](https://github.com/pistolwhip-justin/development-protocols-n-assets), currently version **1.1.7**. Read [AGENTS.md](AGENTS.md) before development work.
 
-Development follows the global test/readiness expectations. The README is reviewed and updated as the project changes. APK releases must follow the protocol's GitHub Release and verified in-chat attachment requirements.
+The global protocols' test/readiness expectations apply without adding a separate formal phase-plan system. The README is reviewed and updated as the project changes. APK releases must follow the protocol's GitHub Release and verified in-chat attachment requirements.
 
 ## 🧪 Testing & Safety
 

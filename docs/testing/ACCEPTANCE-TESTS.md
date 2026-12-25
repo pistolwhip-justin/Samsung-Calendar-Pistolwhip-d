@@ -50,3 +50,16 @@
 - [ ] APK installs alongside unrelated/original apps.
 - [ ] Device smoke test on Samsung Galaxy A17 passes.
 - [ ] GitHub Release includes versioned APK and SHA-256 checksum.
+
+
+## Safety Lab v0.1.1 on-device procedure
+
+1. Install `Samsung-Calendar-Pistolwhipd-Safety-Lab-0.1.1.apk` from the [v0.1.1 release](https://github.com/pistolwhip-justin/Samsung-Calendar-Pistolwhip-d/releases/tag/v0.1.1). This is a debug-signed test build.
+2. Grant READ_CALENDAR and WRITE_CALENDAR when prompted.
+3. Confirm the app can use the first writable calendar shown in its status output. The app creates only a uniquely titled disposable series (`PW SAFETY LAB TEST SERIES`); it does not scan, select, or modify pre-existing events.
+4. Create the disposable 3-day daily series. Check that it appears in Samsung Calendar on three consecutive dates.
+5. Individually test first, middle, and final occurrence cancellation. Each action has a confirmation dialog. After each, the app reports whether the target occurrence disappeared and how many of the three original occurrences remain.
+6. Verify in Samsung Calendar that only the selected date is canceled and the other dates remain. Repeat after account synchronization and confirm the canceled date does not return and no other dates disappear.
+7. After testing, manually delete the entire uniquely titled disposable test series in Samsung Calendar.
+
+The app's status report is local-provider evidence only. Samsung Calendar UI and account-sync behavior remain physical-device acceptance tests; no production deletion is enabled by this test harness.

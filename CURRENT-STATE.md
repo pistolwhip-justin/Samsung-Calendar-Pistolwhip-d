@@ -34,7 +34,7 @@ Authoritative protocol source: https://github.com/pistolwhip-justin/development-
 - [ ] Implement deletion preview and explicit confirmation.
 - [ ] Implement occurrence-only cancellation only after the Samsung device/sync safety gate passes.
 - [ ] Add automated tests and GitHub Actions build/release workflow.
-- [x] Build debug APK through GitHub Actions and publish a test release (v0.1.3 build in progress; 0.1.2 was superseded after additional calendar-switching review).\n- [ ] Install and physically test APK on Samsung Galaxy A17.
+- [x] Build debug APK through GitHub Actions and publish a test release (v0.1.4 build in progress; 0.1.3 was superseded to ensure the exact release APK is attached from the same build job).\n- [ ] Install and physically test APK on Samsung Galaxy A17.
 - [ ] Publish versioned GitHub Release APK and checksum.
 - [ ] Complete independent review and required physical-device checks.
 
@@ -68,3 +68,8 @@ The earlier kickoff note incorrectly deferred use of the global development prot
 - Reset the in-memory and persisted parent-series identifiers when the user changes destination calendars.
 - Make the selected-calendar lookup fail closed if the provider query fails; do not create a new test series unless the lookup completed successfully.
 - Re-check the selected calendar before creation so a stale ID from the previous calendar cannot be mistaken for an existing series.
+
+
+## Safety Lab 0.1.4 delivery change
+- The release workflow uploads the exact APK binary from the same build job as a short-lived Actions artifact, avoiding a second debug-signing rebuild that would produce a different SHA-256.
+- The release asset and artifact must be compared by SHA-256 before in-chat delivery.

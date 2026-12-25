@@ -1,0 +1,78 @@
+name: Release 0.1.1 Safety Lab APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: safety-lab-release-0.1.1
+  cancel-in-progress: true
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Guard immutable release
+        id: guard
+        shell: bash
+        run: |
+          if gh release view v0.1.1 --json assets -q '.assets[].name' 2>/dev/null | grep -qx 'Samsung-Calendar-Pistolwhipd-Safety-Lab-0.1.1.apk'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/setup-java@v4
+        if: steps.guard.outputs.skip != 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.guard.outputs.skip != 'true'
+        with:
+          gradle-version: '8.9'
+      - name: Configure Android SDK
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "/usr/local/lib/android/sdk/platform-tools" >> "$GITHUB_PATH"
+      - name: Install Android SDK
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Build debug APK
+        if: steps.guard.outputs.skip != 'true'
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Rename APK and checksum
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          mkdir -p release
+          cp app/build/outputs/apk/debug/app-debug.apk release/Samsung-Calendar-Pistolwhipd-Safety-Lab-0.1.1.apk
+          cd release
+          sha256sum Samsung-Calendar-Pistolwhipd-Safety-Lab-0.1.1.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        if: steps.guard.outputs.skip != 'true'
+        with:
+          name: verified-safety-lab-apk-0.1.1
+          path: release/Samsung-Calendar-Pistolwhipd-Safety-Lab-0.1.1.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Publish immutable GitHub Release
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.1 release/Samsung-Calendar-Pistolwhipd-Safety-Lab-0.1.1.apk release/SHA256SUMS.txt \
+            --title "Samsung Calendar Pistolwhip'd Safety Lab v0.1.1" \
+            --target "${GITHUB_SHA}" \
+            --notes "Test-only Android APK for validating single-occurrence recurrence exceptions on the Samsung Galaxy A17. Debug-signed sideload build. Creates a uniquely titled disposable 3-day recurring test series in the first writable calendar. Each cancellation requires explicit confirmation. Does not scan or modify existing user events. Local-provider validation only; Samsung Calendar UI and account sync behavior must still be tested on-device."
